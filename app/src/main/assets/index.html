@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Programing Studio</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #2f81f7;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --mono: 'Fira Code', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  select, button {
+    background: #21262d;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button.run {
+    background: var(--green);
+    color: #0d1117;
+    font-weight: 700;
+    border: none;
+  }
+  button.ai-btn {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    border: none;
+  }
+  .toolbar {
+    background: #0d1117;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .key-btn {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 4px 10px;
+    min-width: 34px;
+    background: var(--panel);
+  }
+  .tabs {
+    display: flex;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .tab.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+  .workspace {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .view {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .view.active {
+    display: flex;
+  }
+  .editor-wrap {
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+  }
+  #lineNumbers {
+    width: 40px;
+    background: #0d1117;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 12px 6px;
+    text-align: right;
+    border-right: 1px solid var(--border);
+    user-select: none;
+    overflow: hidden;
+  }
+  #editor {
+    flex: 1;
+    background: var(--bg);
+    color: var(--text);
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 12px;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+  }
+  #console {
+    flex: 1;
+    background: #010409;
+    color: #3fb950;
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 12px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  #previewFrame {
+    flex: 1;
+    border: none;
+    background: #fff;
+  }
+  .assistant-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .card h3 {
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: var(--accent);
+  }
+  .snippet-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .diag-item {
+    font-size: 13px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    background: rgba(248, 81, 73, 0.12);
+    border-left: 3px solid var(--red);
+  }
+  .diag-ok {
+    background: rgba(63, 185, 80, 0.12);
+    border-left: 3px solid var(--green);
+  }
+  .status-msg {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">&lt;/&gt; Programing Studio</div>
+  <div class="controls">
+    <select id="langSelect" onchange="changeLang()">
+      <option value="js">JavaScript</option>
+      <option value="html">HTML / CSS</option>
+      <option value="py">Python (Simulado)</option>
+      <option value="c">C / C++ (Plantilla)</option>
+    </select>
+    <button class="ai-btn" onclick="analyzeCode()">Analizar</button>
+    <button class="run" onclick="runCode()">▶ Run</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button class="key-btn" onclick="insertToken('  ')">TAB</button>
+  <button class="key-btn" onclick="insertToken('{')">{</button>
+  <button class="key-btn" onclick="insertToken('}')">}</button>
+  <button class="key-btn" onclick="insertToken('(')">(</button>
+  <button class="key-btn" onclick="insertToken(')')">)</button>
+  <button class="key-btn" onclick="insertToken(';')">;</button>
+  <button class="key-btn" onclick="insertToken('=')">=</button>
+  <button class="key-btn" onclick="insertToken('&quot;')">"</button>
+  <button class="key-btn" onclick="copyCode()">Copiar</button>
+  <button class="key-btn" onclick="saveCurrent()">Guardar</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('editorView', this)">Editor</div>
+  <div class="tab" onclick="switchTab('outputView', this)">Consola / Vista</div>
+  <div class="tab" onclick="switchTab('helperView', this)">Asistente Dev</div>
+</div>
+
+<div class="workspace">
+  <!-- EDITOR -->
+  <div id="editorView" class="view active">
+    <div class="editor-wrap">
+      <div id="lineNumbers">1</div>
+      <textarea id="editor" spellcheck="false" oninput="updateLines()" onscroll="syncScroll()"></textarea>
+    </div>
+  </div>
+
+  <!-- CONSOLA / PREVIEW -->
+  <div id="outputView" class="view">
+    <div id="console">// Pulsa "▶ Run" para ejecutar tu código...</div>
+    <iframe id="previewFrame" style="display:none;" sandbox="allow-scripts"></iframe>
+  </div>
+
+  <!-- ASISTENTE DE PROGRAMACIÓN -->
+  <div id="helperView" class="view">
+    <div class="assistant-box">
+      <div class="card">
+        <h3>Diagnóstico Sintáctico y Buenas Prácticas</h3>
+        <div id="diagnostics">Pulsa "Analizar" en la barra superior para revisar llaves, paréntesis y estructura.</div>
+      </div>
+
+      <div class="card">
+        <h3>Generador Rápido de Estructuras (Snippets)</h3>
+        <div class="snippet-list">
+          <button onclick="insertSnippet('func')">Función / Método</button>
+          <button onclick="insertSnippet('loop')">Bucle For</button>
+          <button onclick="insertSnippet('fetch')">Petición API (Fetch)</button>
+          <button onclick="insertSnippet('class')">Clase OOP</button>
+          <button onclick="insertSnippet('html5')">Plantilla HTML5</button>
+          <button onclick="insertSnippet('algo')">Ordenamiento QuickSort</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Proyectos Guardados (Local / Android)</h3>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input id="fileNameInput" placeholder="ejemplo.js" style="flex:1; background:#0d1117; color:#fff; border:1px solid #30363d; padding:6px; border-radius:4px;">
+          <button onclick="saveNamed()">Guardar</button>
+        </div>
+        <div id="savedList" style="font-size:13px; color:#8b949e;">Sin archivos guardados aún.</div>
+        <div id="storageStatus" class="status-msg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const templates = {
+  js: `// Programing Studio - JavaScript Sandbox
+function calcularFibonacci(n) {
+  const serie = [0, 1];
+  for (let i = 2; i < n; i++) {
+    serie.push(serie[i - 1] + serie[i - 2]);
+  }
+  return serie;
+}
+
+console.log("Serie Fibonacci (10):", calcularFibonacci(10));`,
+  html: `<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: sans-serif; background: #111; color: #0f0; text-align: center; padding-top: 40px; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Programing Studio Web</h1>
+  <p id="msg">Listo para probar HTML, CSS y JS</p>
+  <button onclick="document.getElementById('msg').innerText = '¡Funciona!'">Probar Evento</button>
+</body>
+</html>`,
+  py: `# Programing Studio - Python Mode
+def saludar(nombre):
+    return f"Hola {nombre}, bienvenido a Programing Studio"
+
+print(saludar("Desarrollador"))
+for i in range(1, 6):
+    print("Iteración:", i)`,
+  c: `#include <stdio.h>
+
+int main() {
+    printf("Hola desde Programing Studio!\n");
+    return 0;
+}`
+};
+
+const editor = document.getElementById('editor');
+const lineNumbers = document.getElementById('lineNumbers');
+const consoleEl = document.getElementById('console');
+const previewFrame = document.getElementById('previewFrame');
+const storageStatus = document.getElementById('storageStatus');
+
+function setStatus(msg) {
+  storageStatus.textContent = msg;
+}
+
+function init() {
+  syncFromAndroidBridge();
+  editor.value = localStorage.getItem('ps_autosave') || templates.js;
+  updateLines();
+  refreshSavedList();
+}
+
+function syncFromAndroidBridge() {
+  if (!window.AndroidBridge || typeof window.AndroidBridge.loadAllProjectsJson !== 'function') return;
+  try {
+    const raw = window.AndroidBridge.loadAllProjectsJson();
+    const nativeFiles = JSON.parse(raw || '{}');
+    const store = JSON.parse(localStorage.getItem('ps_files') || '{}');
+    Object.keys(nativeFiles).forEach((name) => {
+      store[name] = nativeFiles[name];
+    });
+    localStorage.setItem('ps_files', JSON.stringify(store));
+  } catch (err) {
+    setStatus('Aviso al sincronizar archivos nativos: ' + err.message);
+  }
+}
+
+function changeLang() {
+  const lang = document.getElementById('langSelect').value;
+  editor.value = templates[lang];
+  updateLines();
+}
+
+function updateLines() {
+  localStorage.setItem('ps_autosave', editor.value);
+  const count = editor.value.split('\n').length;
+  lineNumbers.innerHTML = Array.from({ length: count }, (_, i) => i + 1).join('<br>');
+  syncScroll();
+}
+
+function syncScroll() {
+  lineNumbers.scrollTop = editor.scrollTop;
+}
+
+function insertToken(token) {
+  const start = editor.selectionStart ?? editor.value.length;
+  const end = editor.selectionEnd ?? editor.value.length;
+  const nextValue = editor.value.substring(0, start) + token + editor.value.substring(end);
+  editor.value = nextValue;
+  const nextPos = start + token.length;
+  editor.setSelectionRange(nextPos, nextPos);
+  editor.focus();
+  updateLines();
+}
+
+function switchTab(viewId, tabEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(viewId).classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+}
+
+function runCode() {
+  const lang = document.getElementById('langSelect').value;
+  const code = editor.value;
+  switchTab('outputView', document.querySelectorAll('.tab')[1]);
+
+  if (lang === 'html') {
+    consoleEl.style.display = 'none';
+    previewFrame.style.display = 'block';
+    previewFrame.srcdoc = code;
+    return;
+  }
+
+  previewFrame.style.display = 'none';
+  consoleEl.style.display = 'block';
+  consoleEl.style.color = '#3fb950';
+  consoleEl.textContent = '';
+
+  const logs = [];
+  const formatArg = (a) => {
+    if (typeof a === 'object' && a !== null) {
+      try { return JSON.stringify(a); } catch (_) { return String(a); }
+    }
+    return String(a);
+  };
+  const customConsole = {
+    log: (...args) => logs.push(args.map(formatArg).join(' ')),
+    error: (...args) => logs.push('[ERROR] ' + args.map(formatArg).join(' ')),
+    warn: (...args) => logs.push('[WARN] ' + args.map(formatArg).join(' '))
+  };
+
+  if (lang === 'js') {
+    try {
+      const fn = new Function('console', code);
+      fn(customConsole);
+      consoleEl.textContent = logs.length ? logs.join('\n') : '✓ Ejecución completada sin salida.';
+    } catch (err) {
+      consoleEl.style.color = '#f85149';
+      consoleEl.textContent = '✖ Error de ejecución:\n' + err.message;
+    }
+  } else if (lang === 'py') {
+    const lines = code.split('\n');
+    let out = '[Intérprete Rápido Python]\n';
+    let found = false;
+    lines.forEach((l, idx) => {
+      const m = l.match(/print\((.*)\)/);
+      if (m) {
+        found = true;
+        out += `Línea ${idx + 1} -> ${m[1].replace(/['"]/g, '')}\n`;
+      }
+    });
+    consoleEl.textContent = found ? out : out + 'Sin sentencias print() detectadas.';
+  } else {
+    consoleEl.textContent = '[Compilador Estático] Código C/C++ listo para compilar con GCC/Clang.\nUsa la pestaña "Asistente Dev" para verificar sintaxis.';
+  }
+}
+
+function analyzeCode() {
+  switchTab('helperView', document.querySelectorAll('.tab')[2]);
+  const code = editor.value;
+  const lang = document.getElementById('langSelect').value;
+  const diag = document.getElementById('diagnostics');
+  const issues = [];
+
+  const pairs = { '{': '}', '(': ')', '[': ']' };
+  const closingToOpening = { '}': '{', ')': '(', ']': '[' };
+  const stack = [];
+  let inSingle = false;
+  let inDouble = false;
+  let inTemplate = false;
+
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i];
+    const prev = i > 0 ? code[i - 1] : '';
+    if (prev === '\\') continue;
+
+    if (!inDouble && !inTemplate && ch === "'") { inSingle = !inSingle; continue; }
+    if (!inSingle && !inTemplate && ch === '"') { inDouble = !inDouble; continue; }
+    if (!inSingle && !inDouble && ch === '`') { inTemplate = !inTemplate; continue; }
+    if (inSingle || inDouble || inTemplate) continue;
+
+    if (pairs[ch]) {
+      stack.push(ch);
+    } else if (closingToOpening[ch]) {
+      const last = stack.pop();
+      if (last !== closingToOpening[ch]) {
+        issues.push(`Delimitador desbalanceado cerca de "${ch}" (posición ${i}).`);
+      }
+    }
+  }
+
+  if (inSingle || inDouble || inTemplate) {
+    issues.push('Hay una cadena de texto o template literal sin cerrar.');
+  }
+  if (stack.length) {
+    issues.push(`Faltan cerrar ${stack.length} bloques: ${stack.join(' ')}`);
+  }
+  if (lang === 'js') {
+    if (/\bvar\b/.test(code)) {
+      issues.push('Sugerencia moderna: reemplaza "var" por "const" o "let".');
+    }
+    const withoutStrict = code.replace(/===/g, '').replace(/!==/g, '');
+    if (/==/.test(withoutStrict)) {
+      issues.push('Sugerencia JS: usa igualdad estricta "===" en lugar de "==".');
+    }
+  }
+
+  diag.innerHTML = '';
+  if (issues.length === 0) {
+    const okDiv = document.createElement('div');
+    okDiv.className = 'diag-item diag-ok';
+    okDiv.textContent = '✓ Estructura limpia: comillas, llaves, paréntesis y corchetes balanceados.';
+    diag.appendChild(okDiv);
+  } else {
+    issues.forEach((msg) => {
+      const item = document.createElement('div');
+      item.className = 'diag-item';
+      item.textContent = '⚠ ' + msg;
+      diag.appendChild(item);
+    });
+  }
+}
+
+function insertSnippet(type) {
+  const snippets = {
+    func: '\nfunction procesarDatos(entrada) {\n  return entrada;\n}\n',
+    loop: '\nfor (let i = 0; i < 10; i++) {\n  console.log(i);\n}\n',
+    fetch: '\nasync function obtenerAPI(url) {\n  const res = await fetch(url);\n  const data = await res.json();\n  console.log(data);\n}\n',
+    class: '\nclass Modulo {\n  constructor(nombre) {\n    this.nombre = nombre;\n  }\n}\n',
+    html5: templates.html,
+    algo: '\nfunction quickSort(arr) {\n  if (arr.length <= 1) return arr;\n  const [p, ...rest] = arr;\n  return [...quickSort(rest.filter(x => x < p)), p, ...quickSort(rest.filter(x => x >= p))];\n}\n'
+  };
+  insertToken(snippets[type] || '');
+  switchTab('editorView', document.querySelectorAll('.tab')[0]);
+}
+
+function copyCode() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.copyToClipboard === 'function') {
+    window.AndroidBridge.copyToClipboard(editor.value);
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(editor.value).then(() => setStatus('Código copiado al portapapeles.'));
+  } else {
+    editor.select();
+    document.execCommand('copy');
+    setStatus('Código copiado.');
+  }
+}
+
+function saveCurrent() {
+  localStorage.setItem('ps_autosave', editor.value);
+  setStatus('Borrador guardado automáticamente en el dispositivo.');
+}
+
+function saveNamed() {
+  const rawName = document.getElementById('fileNameInput').value.trim() || 'script.js';
+  const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'script.js';
+  let savedNative = true;
+
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveProject === 'function') {
+    savedNative = Boolean(window.AndroidBridge.saveProject(safeName, editor.value));
+  }
+
+  const store = JSON.parse(localStorage.getItem('ps_files') || '{}');
+  store[safeName] = editor.value;
+  localStorage.setItem('ps_files', JSON.stringify(store));
+  refreshSavedList();
+  setStatus(savedNative ? `Guardado "${safeName}".` : `Guardado localmente "${safeName}" (revisar permisos de archivo).`);
+}
+
+function loadNamed(name) {
+  let content = null;
+  if (window.AndroidBridge && typeof window.AndroidBridge.loadProject === 'function') {
+    const nativeContent = window.AndroidBridge.loadProject(name);
+    if (nativeContent) content = nativeContent;
+  }
+  if (content === null) {
+    const store = JSON.parse(localStorage.getItem('ps_files') || '{}');
+    if (Object.prototype.hasOwnProperty.call(store, name)) {
+      content = store[name];
+    }
+  }
+  if (content !== null) {
+    editor.value = content;
+    updateLines();
+    switchTab('editorView', document.querySelectorAll('.tab')[0]);
+    setStatus(`Cargado "${name}".`);
+  }
+}
+
+function refreshSavedList() {
+  const store = JSON.parse(localStorage.getItem('ps_files') || '{}');
+  const keys = Object.keys(store);
+  const el = document.getElementById('savedList');
+  el.innerHTML = '';
+  if (!keys.length) {
+    el.textContent = 'Sin archivos guardados aún.';
+    return;
+  }
+  keys.forEach((k) => {
+    const btn = document.createElement('button');
+    btn.style.margin = '3px';
+    btn.textContent = '📄 ' + k;
+    btn.addEventListener('click', () => loadNamed(k));
+    el.appendChild(btn);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
